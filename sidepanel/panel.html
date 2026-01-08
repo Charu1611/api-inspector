@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API Inspector</title>
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-title">
+        <svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+          <path d="M2 17l10 5 10-5"/>
+          <path d="M2 12l10 5 10-5"/>
+        </svg>
+        <h1>API Inspector</h1>
+      </div>
+      <div class="header-stats">
+        <span id="request-count">0 requests</span>
+      </div>
+    </header>
+    
+    <!-- Performance Insights Bar (Phase 2) -->
+    <div class="insights-bar" id="insights-bar">
+      <div class="insight-item" id="insight-slow" title="Requests > 1000ms">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 6v6l4 2"/>
+        </svg>
+        <span>0 slow</span>
+      </div>
+      <div class="insight-item" id="insight-duplicates" title="Duplicate requests (same method + endpoint)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="8" y="8" width="12" height="12" rx="2"/>
+          <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>
+        </svg>
+        <span>0 duplicates</span>
+      </div>
+      <div class="insight-item" id="insight-total-time" title="Total API time">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+        </svg>
+        <span>0ms total</span>
+      </div>
+    </div>
+    
+    <!-- Controls -->
+    <div class="controls">
+      <div class="controls-row">
+        <div class="search-wrapper">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/>
+            <path d="M21 21l-4.35-4.35"/>
+          </svg>
+          <input type="text" id="search-input" placeholder="Search endpoints..." />
+        </div>
+        <button id="pause-btn" class="btn btn-secondary" title="Pause/Resume capturing">
+          <svg class="icon icon-pause" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16"/>
+            <rect x="14" y="4" width="4" height="16"/>
+          </svg>
+          <svg class="icon icon-play hidden" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+        </button>
+        <button id="clear-btn" class="btn btn-danger" title="Clear all requests">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 6h18"/>
+            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+          </svg>
+        </button>
+      </div>
+      
+      <div class="filters-row">
+        <div class="filter-group">
+          <label>Method:</label>
+          <select id="method-filter">
+            <option value="">All</option>
+            <option value="GET">GET</option>
+            <option value="POST">POST</option>
+            <option value="PUT">PUT</option>
+            <option value="PATCH">PATCH</option>
+            <option value="DELETE">DELETE</option>
+            <option value="OPTIONS">OPTIONS</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Status:</label>
+          <select id="status-filter">
+            <option value="">All</option>
+            <option value="success">2xx Success</option>
+            <option value="redirect">3xx Redirect</option>
+            <option value="client-error">4xx Client Error</option>
+            <option value="server-error">5xx Server Error</option>
+            <option value="error">Failed (0)</option>
+          </select>
+        </div>
+        <!-- Phase 2: API Type Filter -->
+        <div class="filter-group">
+          <label>Type:</label>
+          <select id="type-filter">
+            <option value="">All</option>
+            <option value="fetch">fetch</option>
+            <option value="xhr">XHR</option>
+          </select>
+        </div>
+      </div>
+      
+      <!-- View Controls -->
+      <div class="view-controls">
+        <div class="view-toggle">
+          <label>View:</label>
+          <div class="toggle-group">
+            <button class="toggle-btn active" data-view="flat" title="Flat timeline">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="21" y2="6"/>
+                <line x1="3" y1="12" x2="21" y2="12"/>
+                <line x1="3" y1="18" x2="21" y2="18"/>
+              </svg>
+            </button>
+            <button class="toggle-btn" data-view="flow" title="Waterfall / Flow view">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="8" height="3" rx="1"/>
+                <rect x="5" y="8" width="12" height="3" rx="1"/>
+                <rect x="8" y="13" width="10" height="3" rx="1"/>
+                <rect x="4" y="18" width="6" height="3" rx="1"/>
+              </svg>
+            </button>
+            <button class="toggle-btn" data-view="action" title="Group by user action">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="8" r="2"/>
+                <path d="M12 10v4"/>
+                <path d="M8 18l4-4 4 4"/>
+              </svg>
+            </button>
+            <button class="toggle-btn" data-view="domain" title="Group by domain">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="2" y1="12" x2="22" y2="12"/>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <!-- Diff Mode Toggle -->
+        <button id="diff-mode-btn" class="btn btn-small" title="Compare two requests">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 3h5v5"/>
+            <path d="M8 21H3v-5"/>
+            <path d="M21 3l-9 9"/>
+            <path d="M3 21l9-9"/>
+          </svg>
+          <span>Diff</span>
+        </button>
+      </div>
+      
+      <!-- Category Filters -->
+      <div class="category-filters">
+        <label class="category-checkbox">
+          <input type="checkbox" id="filter-api" checked />
+          <span class="checkbox-label category-api">App APIs</span>
+        </label>
+        <label class="category-checkbox">
+          <input type="checkbox" id="filter-third-party" />
+          <span class="checkbox-label category-third-party">Third-party</span>
+        </label>
+        <label class="category-checkbox">
+          <input type="checkbox" id="filter-static" />
+          <span class="checkbox-label category-static">Static</span>
+        </label>
+        <label class="category-checkbox">
+          <input type="checkbox" id="filter-browser" />
+          <span class="checkbox-label category-browser">Browser</span>
+        </label>
+      </div>
+    </div>
+    
+    <!-- Pause Banner -->
+    <div id="pause-banner" class="pause-banner hidden">
+      <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+        <rect x="6" y="4" width="4" height="16"/>
+        <rect x="14" y="4" width="4" height="16"/>
+      </svg>
+      <span>Capturing paused</span>
+    </div>
+    
+    <!-- Diff Mode Banner (Phase 2) -->
+    <div id="diff-banner" class="diff-banner hidden">
+      <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+        <path d="M16 3h5v5M8 21H3v-5M21 3l-9 9M3 21l9-9"/>
+      </svg>
+      <span id="diff-status">Select first request to compare</span>
+      <button id="diff-cancel" class="btn-text">Cancel</button>
+    </div>
+    
+    <!-- Request List -->
+    <div class="request-list" id="request-list">
+      <div class="empty-state" id="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+          <path d="M2 17l10 5 10-5"/>
+          <path d="M2 12l10 5 10-5"/>
+        </svg>
+        <p>No API calls captured yet</p>
+        <span>Interact with the page to see requests</span>
+      </div>
+    </div>
+    
+    <!-- Detail Panel (hidden by default) -->
+    <div class="detail-panel hidden" id="detail-panel">
+      <div class="detail-header">
+        <button id="detail-close" class="btn-close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 12H5"/>
+            <path d="M12 19l-7-7 7-7"/>
+          </svg>
+          <span>Back</span>
+        </button>
+        <div class="detail-title">
+          <span id="detail-method" class="method-badge">GET</span>
+          <span id="detail-type-badge" class="type-badge">fetch</span>
+          <span id="detail-url" class="detail-url"></span>
+        </div>
+      </div>
+      
+      <div class="detail-meta">
+        <div class="meta-item">
+          <span class="meta-label">Status</span>
+          <span id="detail-status" class="status-badge">200</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Duration</span>
+          <span id="detail-duration" class="duration-value">0ms</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Time</span>
+          <span id="detail-time">--:--:--</span>
+        </div>
+      </div>
+      
+      <div class="detail-tabs">
+        <button class="tab active" data-tab="request-headers">Req Headers</button>
+        <button class="tab" data-tab="request-body">Req Body</button>
+        <button class="tab" data-tab="response-headers">Res Headers</button>
+        <button class="tab" data-tab="response-body">Res Body</button>
+        <button class="tab" data-tab="replay">Replay</button>
+        <button class="tab tab-ai" data-tab="ai-explain">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2a4 4 0 0 1 4 4v1a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4z"/>
+            <path d="M12 11v4"/>
+            <path d="M8 15h8"/>
+            <path d="M9 19l3 3 3-3"/>
+          </svg>
+          Explain
+        </button>
+      </div>
+      
+      <div class="detail-content">
+        <div class="tab-content active" id="request-headers">
+          <pre><code></code></pre>
+        </div>
+        <div class="tab-content" id="request-body">
+          <pre><code></code></pre>
+        </div>
+        <div class="tab-content" id="response-headers">
+          <pre><code></code></pre>
+        </div>
+        <div class="tab-content" id="response-body">
+          <pre><code></code></pre>
+        </div>
+        <!-- Phase 2: Replay Tab -->
+        <div class="tab-content" id="replay">
+          <div class="replay-container">
+            <div class="replay-warning">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+              <span>Replaying a request does not affect the original application state.</span>
+            </div>
+            <div class="replay-section">
+              <label>Headers (editable JSON):</label>
+              <textarea id="replay-headers" class="replay-textarea" rows="6"></textarea>
+            </div>
+            <div class="replay-section">
+              <label>Body (editable):</label>
+              <textarea id="replay-body" class="replay-textarea" rows="8"></textarea>
+            </div>
+            <div class="replay-actions">
+              <button id="replay-send" class="btn btn-primary">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="22" y1="2" x2="11" y2="13"/>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                </svg>
+                Send Request
+              </button>
+            </div>
+            <div class="replay-response hidden" id="replay-response">
+              <div class="replay-response-header">
+                <span class="replay-response-title">Response</span>
+                <span id="replay-response-status" class="status-badge">200</span>
+                <span id="replay-response-time" class="duration">0ms</span>
+              </div>
+              <pre><code id="replay-response-body"></code></pre>
+            </div>
+          </div>
+        </div>
+        <!-- Phase 3: AI Explain Tab -->
+        <div class="tab-content" id="ai-explain">
+          <div class="ai-container">
+            <div class="ai-intro">
+              <svg class="ai-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M12 16v-4"/>
+                <path d="M12 8h.01"/>
+              </svg>
+              <div class="ai-intro-text">
+                <p>Get an AI-powered explanation of this API request.</p>
+                <span class="ai-privacy-note">Data is sanitized before sending. Auth headers and tokens are removed.</span>
+              </div>
+            </div>
+            <button id="ai-explain-btn" class="btn btn-ai">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+              </svg>
+              <span>Explain this API</span>
+            </button>
+            <div class="ai-loading hidden" id="ai-loading">
+              <div class="ai-spinner"></div>
+              <span>Analyzing request with Gemini...</span>
+            </div>
+            <div class="ai-error hidden" id="ai-error">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="15" y1="9" x2="9" y2="15"/>
+                <line x1="9" y1="9" x2="15" y2="15"/>
+              </svg>
+              <span id="ai-error-message">Failed to get explanation</span>
+            </div>
+            <div class="ai-result hidden" id="ai-result">
+              <div class="ai-result-header">
+                <span class="ai-result-title">AI Explanation</span>
+                <span class="ai-result-model">Gemini</span>
+              </div>
+              <div class="ai-result-content" id="ai-result-content">
+                <!-- AI response rendered here -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Diff Panel (Phase 2) -->
+    <div class="diff-panel hidden" id="diff-panel">
+      <div class="detail-header">
+        <button id="diff-close" class="btn-close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 12H5"/>
+            <path d="M12 19l-7-7 7-7"/>
+          </svg>
+          <span>Back</span>
+        </button>
+        <div class="detail-title">
+          <span class="method-badge" id="diff-method">GET</span>
+          <span>Response Diff</span>
+        </div>
+      </div>
+      <div class="diff-meta">
+        <div class="diff-request-info">
+          <span class="diff-label">Request A</span>
+          <span id="diff-time-a" class="diff-time">--:--:--</span>
+        </div>
+        <div class="diff-arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M5 12h14"/>
+            <path d="M12 5l7 7-7 7"/>
+          </svg>
+        </div>
+        <div class="diff-request-info">
+          <span class="diff-label">Request B</span>
+          <span id="diff-time-b" class="diff-time">--:--:--</span>
+        </div>
+      </div>
+      <div class="diff-content">
+        <div class="diff-legend">
+          <span class="diff-added">+ Added</span>
+          <span class="diff-removed">- Removed</span>
+          <span class="diff-modified">~ Modified</span>
+        </div>
+        <div class="diff-body" id="diff-body">
+          <pre><code></code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <script src="../config.js"></script>
+  <script src="panel.js"></script>
+</body>
+</html>
