@@ -2,7 +2,7 @@
 
 A Chrome extension for capturing and inspecting HTTP API calls with AI-powered explanations.
 
-![Extension Icon](icons/icon128.png)
+![API Inspector Screenshot](screenshot.png)
 
 ## Features
 
